@@ -229,7 +229,7 @@
 </style>
 </head>
 <body>
-  <audio id="song" src="assets/song.mp3" preload="auto" playsinline webkit-playsinline></audio>
+  <audio id="song" src="assets/song.mp3" preload="auto" loop playsinline webkit-playsinline></audio>
 
   <div id="stage">
     <div id="book">
@@ -274,16 +274,7 @@
   var shade = document.getElementById('shade');
   var lift = document.getElementById('lift');
   var song = document.getElementById('song');
-  var MAIN_SONG_TITLE = 'انتظرتك عمري كله';
-  var MAIN_START_AT = 8;
-  song.loop = false;
-  song.addEventListener('loadedmetadata', function () {
-    try { if (song.currentTime < MAIN_START_AT) song.currentTime = MAIN_START_AT; } catch (e) {}
-  });
-  song.addEventListener('ended', function () {
-    try { song.currentTime = MAIN_START_AT; } catch (e) {}
-    playSong().then(markSound);
-  });
+
   var playBtn = document.getElementById('play');
   var playLabel = document.getElementById('playLabel');
   var soundBtn = document.getElementById('sound');
@@ -425,7 +416,6 @@
     setTimeout(function () { hint.classList.remove('show'); }, 6000);
     return playSong().then(function (ok) {
       markSound();
-      if (ok) showBar(song, MAIN_SONG_TITLE);
       setTimeout(function () {
         if (!songPlaying()) {
           hint.textContent = 'اضغطي على أيقونة الصوت لفوق لتشغيل الأغنية';
@@ -509,6 +499,25 @@
   var barFill = document.getElementById('barFill');
   var barBtn = document.getElementById('barBtn');
   var barIcon = document.getElementById('barIcon');
+
+  var CLIP_SRC = 'assets/clip.mp3';
+  var CLIP_TITLE = 'انتظرتك عمري كله';
+  var CLIP_START_AT = 8;              /* starts at 0:08 */
+  var clip = new Audio();
+  clip.preload = 'none';
+  clip.loop = false;
+  clip.addEventListener('loadedmetadata', function () {
+    try { if (clip.currentTime < CLIP_START_AT) clip.currentTime = CLIP_START_AT; } catch (e) {}
+  });
+  clip.addEventListener('ended', function () {
+    try { clip.currentTime = CLIP_START_AT; } catch (e) {}
+    clip.play().catch(function () {});
+  });
+  clip.addEventListener('play', function () { if (barAudio === clip) setBarIcon(true); });
+  clip.addEventListener('pause', function () { if (barAudio === clip) setBarIcon(false); });
+  clip.addEventListener('timeupdate', function () {
+    if (barAudio === clip && clip.duration) barFill.style.width = (clip.currentTime / clip.duration * 100) + '%';
+  });
 
   var song2 = new Audio();
   song2.preload = 'none';
@@ -686,8 +695,8 @@
   }
 
   function startNewSong() {
-    /* the main song stops dead, then Warda takes over from 0:02:00 */
-    try { song.pause(); song.currentTime = 0; } catch (e) {}
+    /* stage 3: the clip stops dead, Warda takes over from 0:02:00 */
+    try { clip.pause(); clip.currentTime = 0; } catch (e) {}
     markSound();
     song2.src = NEW_SONG_SRC;
     song2.load();
@@ -719,10 +728,24 @@
   song2.addEventListener('timeupdate', updateFill);
 
   /* ---------- press ---------- */
+  function playClip() {
+    try { clip.currentTime = CLIP_START_AT; } catch (e) {}
+    clip.src = CLIP_SRC;
+    clip.load();
+    var p;
+    try { p = clip.play(); } catch (e) { p = null; }
+    if (p && p.then) p.then(function () { try { if (clip.currentTime < CLIP_START_AT - 0.5) clip.currentTime = CLIP_START_AT; } catch (e) {} }).catch(function () {});
+  }
+
   function openGift() {
     if (revealed) return;
     revealed = true;
     giftBtn.classList.add('gone');
+    /* stage 2: the site song stops dead, the clip takes over from 0:08 */
+    try { song.pause(); song.currentTime = 0; } catch (e) {}
+    playClip();
+    showBar(clip, CLIP_TITLE);
+    markSound();
     startFx();
     typeOut(startNewSong);
   }

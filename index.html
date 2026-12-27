@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>إلى من أحبّها</title>
 <style>
-  :root { --bg:#17130e; --paper:#d9cdb2; }
+  :root { --bg:#17130e; --paper:#ded3b7; --turn:1.05s; }
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body {
     height:100%; width:100%;
@@ -22,13 +22,12 @@
   #stage {
     position:fixed; inset:0;
     display:grid; place-items:center;
-    perspective:1900px;
+    perspective:1000px;
     perspective-origin:50% 50%;
     overflow:hidden;
     background:
       radial-gradient(120% 80% at 50% 40%, #2a2118 0%, #17130e 70%);
   }
-  /* the soft glow behind the book, like light on a table */
   #stage::before {
     content:""; position:absolute; left:50%; top:50%;
     width:min(120vw, 900px); height:min(120vw, 900px);
@@ -45,180 +44,268 @@
   }
 
   .under, .sheet, .face { position:absolute; inset:0; }
-  .under { overflow:hidden; border-radius:2px; background:#cfc2a4; box-shadow:0 24px 46px rgba(0,0,0,.6); }
+
+  /* the page lying under the sheet */
+  .under {
+    overflow:hidden; border-radius:2px; background:#cfc2a4;
+    box-shadow:0 24px 46px rgba(0,0,0,.6);
+  }
   .under img { width:100%; height:100%; object-fit:cover; display:block; }
+  /* shadow the turned page leaves on the page below, deepest at the spine */
   .under .shade {
     position:absolute; inset:0;
-    background:linear-gradient(to left, rgba(0,0,0,.0) 55%, rgba(0,0,0,.42) 100%);
-    opacity:0; transition:opacity .45s ease;
+    background:
+      linear-gradient(to right, rgba(0,0,0,0) 18%, rgba(0,0,0,.34) 62%, rgba(0,0,0,.52) 100%);
+    opacity:0; transition:opacity .5s ease;
+  }
+  .under .lift {
+    position:absolute; inset:0;
+    background:linear-gradient(to left, rgba(255,246,220,.10), rgba(255,246,220,0) 42%);
+    opacity:0; transition:opacity .5s ease;
   }
 
+  /* the sheet that turns: hinged at the spine, on the right */
   .sheet {
-    transform-origin:left center;
+    transform-origin:right center;
     transform-style:preserve-3d;
-    transition:transform .95s cubic-bezier(.42,.03,.28,1);
+    transition:transform var(--turn) cubic-bezier(.36,.02,.22,1);
     will-change:transform;
     cursor:pointer;
   }
-  .sheet.turning { transform:rotateY(-178deg); }
+  .sheet.turning { transform:rotateY(172deg); }
 
   .face {
     overflow:hidden;
-    box-shadow:0 18px 38px rgba(0,0,0,.5);
     border-radius:2px;
     backface-visibility:hidden;
     -webkit-backface-visibility:hidden;
   }
+  .face.front {
+    box-shadow:
+      0 18px 38px rgba(0,0,0,.45),
+      -1px 0 0 rgba(255,250,235,.35);
+  }
   .face.front img { width:100%; height:100%; object-fit:cover; display:block; }
+
+  /* light catching the fold, and the shadow the fold throws across the page */
   .face.front .crease {
     position:absolute; inset:0; pointer-events:none;
-    background:linear-gradient(to left, rgba(0,0,0,0) 62%, rgba(0,0,0,.30) 100%);
-    opacity:0; transition:opacity .5s ease;
+    background:
+      linear-gradient(to left, rgba(255,247,224,.22) 0%, rgba(255,247,224,0) 4%),
+      linear-gradient(to left, rgba(0,0,0,.34) 0%, rgba(0,0,0,0) 26%);
+    opacity:0;
   }
-  .sheet.turning .face.front .crease { opacity:1; transition:opacity .35s ease .1s; }
+  .face.front .sheen {
+    position:absolute; inset:0; pointer-events:none; opacity:0;
+    background:linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(255,252,238,.30) 46%, rgba(255,255,255,0) 62%);
+    background-size:260% 100%; background-position:120% 0;
+  }
+  .sheet.turning .face.front .crease { animation:creaseIn var(--turn) ease-in-out forwards; }
+  .sheet.turning .face.front .sheen { animation:sheen var(--turn) ease-in-out forwards; }
+  @keyframes sheen {
+    0% { opacity:0; background-position:120% 0; }
+    20% { opacity:.9; }
+    85% { opacity:.55; }
+    100% { opacity:0; background-position:-40% 0; }
+  }
+  @keyframes creaseIn {
+    0% { opacity:0; }
+    18% { opacity:1; }
+    72% { opacity:.9; }
+    100% { opacity:0; }
+  }
+
+  /* the back of the sheet: bare paper */
   .face.back {
     transform:rotateY(180deg);
-    background:#d9cdb2 url("assets/paper2.jpg") center/cover no-repeat;
+    background:#ded3b7 url("assets/paper3.jpg") center/100% 100% no-repeat;
   }
-  .face.back::after {
-    content:""; position:absolute; inset:0;
-    background:linear-gradient(to right, rgba(0,0,0,.16), rgba(0,0,0,0) 45%);
+  .face.back .grain {
+    position:absolute; inset:0;
+    box-shadow:inset 2px 0 2px rgba(255,252,240,.30), inset -2px 0 2px rgba(255,252,240,.22), inset 0 0 46px rgba(92,74,44,.20);
+    background:
+      linear-gradient(to right, rgba(255,252,240,.16), rgba(255,252,240,0) 5%),
+      linear-gradient(to left, rgba(0,0,0,.26), rgba(0,0,0,0) 16%),
+      radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(90,72,42,.16) 100%);
   }
 
-  /* start button */
-  #start {
-    position:absolute; left:50%; bottom:max(18px, env(safe-area-inset-bottom));
-    transform:translateX(-50%);
-    z-index:5;
-    padding:.7em 1.45em;
-    border:1px solid rgba(246,238,216,.5);
-    border-radius:999px;
+  /* play control on the cover */
+  #play {
+    position:absolute; left:50%; top:71%;
+    transform:translate(-50%,-50%);
+    width:84px; height:84px; border-radius:50%;
+    display:grid; place-items:center;
+    border:1px solid rgba(255,248,226,.65);
+    background:rgba(26,19,12,.46);
+    -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);
+    color:#fff7e2; cursor:pointer; z-index:6;
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.22);
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  #play::after {
+    content:""; position:absolute; inset:-9px; border-radius:50%;
+    border:1px solid rgba(255,248,226,.35);
+    animation:halo 2.8s ease-out infinite;
+  }
+  @keyframes halo {
+    0% { transform:scale(.92); opacity:.85; }
+    70% { transform:scale(1.18); opacity:0; }
+    100% { transform:scale(1.18); opacity:0; }
+  }
+  #play svg { width:30px; height:30px; margin-left:4px; fill:#fff7e2; }
+  #play.gone { opacity:0; transform:translate(-50%,-50%) scale(.86); pointer-events:none; }
+
+  #playLabel {
+    position:absolute; left:0; right:0; top:calc(71% + 54px);
+    text-align:center; z-index:6;
+    font-size:15px; letter-spacing:.04em;
+    color:#fff6de; text-shadow:0 2px 10px rgba(0,0,0,.6);
+    transition:opacity .5s ease;
+    pointer-events:none;
+  }
+  #playLabel.gone { opacity:0; }
+
+  /* small sound switch, once the song is running */
+  #sound {
+    position:absolute; top:max(10px, env(safe-area-inset-top)); left:10px;
+    z-index:7;
+    width:42px; height:42px; border-radius:50%;
+    display:grid; place-items:center;
+    border:1px solid rgba(246,238,216,.32);
     background:rgba(24,18,11,.5);
     -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
-    color:#fbf3dc; font-family:inherit; font-size:15px; letter-spacing:.02em;
-    cursor:pointer;
-    animation:breathe 3.6s ease-in-out infinite;
-    transition:opacity .45s ease, transform .45s ease;
+    color:#fbf3dc; cursor:pointer;
+    opacity:0; pointer-events:none;
+    transition:opacity .5s ease;
   }
-  #start.gone { opacity:0; transform:translateX(-50%) translateY(10px); pointer-events:none; }
-  @keyframes breathe {
-    0%,100% { box-shadow:0 0 0 0 rgba(246,238,216,0); }
-    50% { box-shadow:0 0 24px 2px rgba(246,238,216,.14); }
-  }
+  #sound.show { opacity:1; pointer-events:auto; }
+  #sound svg { width:19px; height:19px; fill:currentColor; }
+  #sound .bars { display:none; }
+  #sound.playing .bars { display:block; }
+  #sound.playing .mute { display:none; }
 
   #hint {
-    position:absolute; left:0; right:0; bottom:max(20px, env(safe-area-inset-bottom));
-    text-align:center; font-size:13px; letter-spacing:.06em;
-    color:rgba(246,238,216,.6);
+    position:absolute; left:0; right:0; bottom:max(16px, env(safe-area-inset-bottom));
+    text-align:center; font-size:13px; letter-spacing:.05em;
+    color:rgba(246,238,216,.62);
     opacity:0; transition:opacity .6s ease;
     pointer-events:none;
   }
   #hint.show { opacity:1; animation:hintfloat 2.6s ease-in-out infinite; }
   @keyframes hintfloat {
     0%,100% { transform:translateX(0); }
-    50% { transform:translateX(-7px); }
+    50% { transform:translateX(-8px); }
   }
   @media (prefers-reduced-motion: reduce) {
-    #start { animation:none; }
+    #play::after { animation:none; }
     #hint.show { animation:none; }
-    .sheet { transition-duration:.5s; }
+    :root { --turn:.6s; }
   }
 </style>
 </head>
 <body>
-  <audio id="song" src="assets/song.mp3" preload="auto" loop playsinline></audio>
+  <audio id="song" src="assets/song.mp3" preload="auto" loop playsinline webkit-playsinline></audio>
 
   <div id="stage">
     <div id="book">
-      <div class="under" id="under"><img id="underImg" src="assets/p2.jpg" alt=""><div class="shade" id="shade"></div></div>
+      <div class="under" id="under"><img id="underImg" src="assets/p2.jpg" alt=""><div class="lift" id="lift"></div><div class="shade" id="shade"></div></div>
       <div class="sheet" id="sheet">
-        <div class="face front"><img id="curImg" src="assets/cover.jpg" alt=""><div class="crease"></div></div>
-        <div class="face back"></div>
+        <div class="face front"><img id="curImg" src="assets/cover.jpg" alt=""><div class="sheen"></div><div class="crease"></div></div>
+        <div class="face back"><div class="grain"></div></div>
       </div>
     </div>
   </div>
 
-  <button id="start" type="button">اضغطي للبدء</button>
+  <button id="play" type="button" aria-label="شغّلي الأغنية">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+  </button>
+  <div id="playLabel">شغّلي الأغنية</div>
+
+  <button id="sound" type="button" aria-label="الصوت">
+    <svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="3" height="6" rx="1"><animate attributeName="height" values="6;14;6" dur="1.1s" repeatCount="indefinite"/><animate attributeName="y" values="9;5;9" dur="1.1s" repeatCount="indefinite"/></rect><rect x="10" y="6" width="3" height="12" rx="1"><animate attributeName="height" values="12;5;12" dur="0.9s" repeatCount="indefinite"/><animate attributeName="y" values="6;9.5;6" dur="0.9s" repeatCount="indefinite"/></rect><rect x="17" y="8" width="3" height="8" rx="1"><animate attributeName="height" values="8;15;8" dur="1.3s" repeatCount="indefinite"/><animate attributeName="y" values="8;4.5;8" dur="1.3s" repeatCount="indefinite"/></rect></svg>
+    <svg class="mute" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3l4-4v14l-4-4H4z"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+  </button>
+
   <div id="hint">اسحبي لليسار لتقلبي الصفحة</div>
 
 <script>
 (function () {
   var pages = ['assets/cover.jpg', 'assets/p2.jpg', 'assets/p3.jpg', 'assets/p4.jpg'];
-  var i = 0, busy = false, started = false, lastTurn = 0;
+  var i = 0, busy = false, started = false, turning = false;
 
   var sheet = document.getElementById('sheet');
   var curImg = document.getElementById('curImg');
   var underImg = document.getElementById('underImg');
   var shade = document.getElementById('shade');
+  var lift = document.getElementById('lift');
   var song = document.getElementById('song');
-  var startBtn = document.getElementById('start');
+  var playBtn = document.getElementById('play');
+  var playLabel = document.getElementById('playLabel');
+  var soundBtn = document.getElementById('sound');
   var hint = document.getElementById('hint');
 
-  // preload everything up front so a turn never shows an empty sheet
   pages.forEach(function (src) { var im = new Image(); im.src = src; });
 
-  /* ---------- paper turn sound (synthesised, no clip needed) ---------- */
+  /* ---------- paper sound ---------- */
   var actx = null;
   function audioCtx() {
     if (!actx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
-      actx = new AC();
+      try { actx = new AC(); } catch (e) { return null; }
     }
-    if (actx.state === 'suspended') actx.resume();
+    if (actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
     return actx;
   }
   function paperTurn() {
     var ctx = audioCtx();
     if (!ctx) return;
     var now = ctx.currentTime;
-    var dur = 0.34;
+    var dur = 0.46;
 
-    // dry crinkle: filtered noise with a quick rise and a soft tail
     var len = Math.floor(ctx.sampleRate * dur);
     var buf = ctx.createBuffer(1, len, ctx.sampleRate);
     var d = buf.getChannelData(0);
     for (var n = 0; n < len; n++) {
       var t = n / len;
-      // paper crinkles: noise with a little granular movement
-      var env = Math.pow(1 - t, 1.7) * (0.55 + 0.45 * Math.sin(t * 42));
+      var env = Math.pow(1 - t, 1.5) * (0.5 + 0.5 * Math.sin(t * 34 + 1.2));
       d[n] = (Math.random() * 2 - 1) * env;
     }
     var src = ctx.createBufferSource();
     src.buffer = buf;
 
     var hp = ctx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 900;
+    hp.type = 'highpass'; hp.frequency.value = 780;
 
     var bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.7;
+    bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.6;
 
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.16, now + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.05, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.15, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.06, now + 0.2);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
 
     src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(ctx.destination);
     src.start(now); src.stop(now + dur);
 
-    // a soft low body under the crinkle, the sheet leaving the stack
     var o = ctx.createOscillator();
     var og = ctx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(190, now);
-    o.frequency.exponentialRampToValueAtTime(120, now + 0.22);
+    o.type = 'sine'; o.frequency.setValueAtTime(180, now);
+    o.frequency.exponentialRampToValueAtTime(112, now + 0.3);
     og.gain.setValueAtTime(0.0001, now);
-    og.gain.exponentialRampToValueAtTime(0.05, now + 0.02);
-    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    og.gain.exponentialRampToValueAtTime(0.045, now + 0.03);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
     o.connect(og); og.connect(ctx.destination);
-    o.start(now); o.stop(now + 0.28);
+    o.start(now); o.stop(now + 0.36);
   }
 
-  /* ---------- turning ---------- */
+  /* ---------- pages ---------- */
   function paint() {
     curImg.src = pages[i];
     underImg.src = pages[Math.min(i + 1, pages.length - 1)];
     shade.style.opacity = '0';
+    lift.style.opacity = '0';
   }
 
   function next() {
@@ -226,6 +313,7 @@
     busy = true;
     underImg.src = pages[i + 1];
     shade.style.opacity = '1';
+    lift.style.opacity = '1';
     paperTurn();
     sheet.classList.add('turning');
     setTimeout(function () {
@@ -233,11 +321,10 @@
       sheet.style.transition = 'none';
       sheet.classList.remove('turning');
       paint();
-      // force a reflow so the transition is restored cleanly
       void sheet.offsetWidth;
       sheet.style.transition = '';
       busy = false;
-    }, 960);
+    }, 1080);
   }
 
   function prev() {
@@ -251,46 +338,106 @@
     curImg.src = pages[i];
     underImg.src = pages[i + 1];
     shade.style.opacity = '0';
+    lift.style.opacity = '0';
     paperTurn();
     requestAnimationFrame(function () {
       sheet.classList.remove('turning');
-      setTimeout(function () { busy = false; }, 950);
+      setTimeout(function () { busy = false; }, 1060);
     });
   }
 
-  /* ---------- start ---------- */
+  /* ---------- the song ---------- */
+  function songPlaying() { return !song.paused && !song.ended && song.currentTime > 0; }
+
+  function playSong() {
+    if (songPlaying()) return Promise.resolve(true);
+    try { song.volume = 0.9; song.muted = false; } catch (e) {}
+    var attempt = function () {
+      var p;
+      try { p = song.play(); } catch (e) { p = null; }
+      if (!p || !p.then) return Promise.resolve(true);
+      return p.then(function () { return true; }).catch(function () { return false; });
+    };
+    return attempt().then(function (ok) {
+      if (ok) return true;
+      return new Promise(function (resolve) {
+        var done = false;
+        var retry = function () {
+          if (done) return;
+          done = true;
+          attempt().then(function (o) { resolve(o); });
+        };
+        song.addEventListener('canplay', retry, { once: true });
+        setTimeout(retry, 900);
+      });
+    });
+  }
+
+  function markSound() {
+    if (songPlaying()) soundBtn.classList.add('playing');
+    else soundBtn.classList.remove('playing');
+  }
+
   function begin() {
-    if (started) return;
+    if (started) return Promise.resolve();
     started = true;
-    try { song.volume = 0.85; } catch (e) {}
-    var p = song.play();
-    if (p && p.catch) p.catch(function () {});
     audioCtx();
-    startBtn.classList.add('gone');
+    playBtn.classList.add('gone');
+    playLabel.classList.add('gone');
+    soundBtn.classList.add('show');
     hint.classList.add('show');
     setTimeout(function () { hint.classList.remove('show'); }, 6000);
+    return playSong().then(function (ok) {
+      markSound();
+      setTimeout(function () {
+        if (!songPlaying()) {
+          hint.textContent = 'اضغطي على أيقونة الصوت لفوق لتشغيل الأغنية';
+          hint.classList.add('show');
+          setTimeout(function () { hint.classList.remove('show'); }, 7000);
+        }
+      }, 1600);
+      return ok;
+    });
   }
-  startBtn.addEventListener('click', begin);
 
-  /* ---------- input: swipe + tap ---------- */
-  var x0 = 0, y0 = 0, t0 = 0, moved = false;
+  playBtn.addEventListener('click', function (e) { e.stopPropagation(); begin(); });
+  playBtn.addEventListener('touchstart', function (e) { begin(); }, { passive: true });
+  document.addEventListener('touchstart', function () { if (!started) begin(); }, { passive: true, once: true });
+  document.addEventListener('mousedown', function () { if (!started) begin(); }, { once: true });
+  soundBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (songPlaying()) { song.pause(); markSound(); }
+    else { playSong().then(markSound); }
+  });
+  song.addEventListener('play', markSound);
+  song.addEventListener('pause', markSound);
+  song.addEventListener('timeupdate', function () { if (!soundBtn.classList.contains('playing') && songPlaying()) markSound(); });
 
-  function onDown(x, y) { x0 = x; y0 = y; t0 = Date.now(); moved = false; }
+  /* ---------- input ---------- */
+  var x0 = 0, y0 = 0, t0 = 0, moved = false, onControl = false;
+
+  function onDown(x, y, target) {
+    x0 = x; y0 = y; t0 = Date.now(); moved = false;
+    onControl = !!(target && target.closest && target.closest('button'));
+  }
   function onMove(x, y) {
     if (Math.abs(x - x0) > 12 || Math.abs(y - y0) > 12) moved = true;
   }
   function onUp(x, y) {
+    if (onControl) return;
     var dx = x - x0, dy = y - y0, dt = Date.now() - t0;
-    if (!started) { begin(); return; }
-    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      if (dx < 0) next(); else prev();   // swipe left = forward
+    var swipe = Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2;
+    if (!started) {
+      begin();
+      if (swipe && dx < 0) next(); else if (!moved && dt < 700) next();
       return;
     }
-    if (!moved && dt < 600) { next(); }  // tap = forward
+    if (swipe) { if (dx < 0) next(); else prev(); return; }   // right-to-left = forward
+    if (!moved && dt < 700) next();
   }
 
   document.addEventListener('touchstart', function (e) {
-    var t = e.changedTouches[0]; onDown(t.clientX, t.clientY);
+    var t = e.changedTouches[0]; onDown(t.clientX, t.clientY, e.target);
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     var t = e.changedTouches[0]; onMove(t.clientX, t.clientY);
@@ -299,22 +446,19 @@
     var t = e.changedTouches[0]; onUp(t.clientX, t.clientY);
   }, { passive: true });
 
-  document.addEventListener('mousedown', function (e) { onDown(e.clientX, e.clientY); });
+  document.addEventListener('mousedown', function (e) { onDown(e.clientX, e.clientY, e.target); });
   document.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY); });
   document.addEventListener('mouseup', function (e) { onUp(e.clientX, e.clientY); });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft' || e.key === ' ') { e.preventDefault(); started ? next() : begin(); }
+    if (e.key === 'ArrowLeft' || e.key === ' ') { e.preventDefault(); if (!started) begin(); else next(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); prev(); }
   });
 
   paint();
 
-  // keep the song alive when the page is backgrounded and comes back
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && started && song.paused) {
-      var p = song.play(); if (p && p.catch) p.catch(function () {});
-    }
+    if (!document.hidden && started && song.paused) playSong().then(markSound);
   });
 })();
 </script>

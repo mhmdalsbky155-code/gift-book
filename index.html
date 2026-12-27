@@ -276,7 +276,7 @@
 
   <div id="stage" class="off">
     <div id="book">
-      <div class="sheet" id="sheet"><img id="curImg" src="assets/cover2.jpg" alt=""><div class="edge"></div></div>
+      <div class="sheet" id="sheet"><img id="curImg" src="assets/cover3.jpg" alt=""><div class="edge"></div></div>
       <div id="fade"></div>
       <div id="last">
         <div id="typedWrap"><div id="typed"></div><div id="sign">محمد</div></div>
@@ -309,7 +309,7 @@
 
 <script>
 (function () {
-  var pages = ['assets/cover2.jpg', 'assets/p2.jpg', 'assets/p3.jpg', 'assets/p5.jpg', 'assets/p4.jpg'];
+  var pages = ['assets/cover3.jpg', 'assets/p2.jpg', 'assets/p3.jpg', 'assets/p5.jpg', 'assets/p4.jpg'];
   var i = 0, busy = false, started = false;
 
   var book = document.getElementById('book');
@@ -465,10 +465,12 @@
     });
   }
 
-  var entered = false;
+  var entered = false, justEntered = false;
   function enter() {
     if (entered) return;
     entered = true;
+    justEntered = true;
+    setTimeout(function () { justEntered = false; }, 700);
     stageEl.classList.remove('off');
     resetBtn.classList.add('show');
     introEl.classList.add('gone');
@@ -513,14 +515,11 @@
   }
   function onMove(x, y) { if (Math.abs(x - x0) > 12 || Math.abs(y - y0) > 12) moved = true; }
   function onUp(x, y) {
+    if (justEntered) return;
     if (onControl) return;
     var dx = x - x0, dy = y - y0, dt = Date.now() - t0;
     var swipe = Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2;
-    if (!started) {
-      begin();
-      if (swipe && dx < 0) next(); else if (!moved && dt < 700) next();
-      return;
-    }
+    if (!started) { enter(); return; }
     if (swipe) { if (dx < 0) next(); else prev(); return; }
     if (!moved && dt < 700) next();
   }
@@ -540,7 +539,7 @@
   document.addEventListener('mouseup', function (e) { onUp(e.clientX, e.clientY); });
 
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowLeft' || e.key === ' ') { e.preventDefault(); if (!started) begin(); else next(); }
+    if (e.key === 'ArrowLeft' || e.key === ' ') { e.preventDefault(); if (!started) enter(); else next(); }
     if (e.key === 'ArrowRight') { e.preventDefault(); prev(); }
   });
 

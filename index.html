@@ -211,14 +211,40 @@
     #play::after { animation:none; }
     #hint.show { animation:none; }
   }
+
+  /* ---------- opening screen ---------- */
+  #intro{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:26px;
+    background:radial-gradient(120% 90% at 50% 38%,#1c120a 0%,#0d0805 68%,#070403 100%);
+    transition:opacity .55s ease;}
+  #intro.gone{opacity:0;pointer-events:none;}
+  #intro .in{max-width:540px;text-align:center;color:#efe3c4;}
+  #intro .lead{font-size:clamp(19px,2.5vh,25px);line-height:1.95;letter-spacing:.2px;}
+  #intro .sub{margin-top:12px;font-size:clamp(14px,1.75vh,17px);line-height:2.05;color:#cdbc99;}
+  #introGo{margin-top:32px;display:inline-flex;align-items:center;gap:10px;padding:13px 30px;
+    background:transparent;border:1px solid rgba(226,201,141,.5);border-radius:999px;color:#f4ead2;
+    font-family:inherit;font-size:clamp(16px,1.9vh,19px);cursor:pointer;
+    transition:background .25s ease,border-color .25s ease;}
+  #introGo:hover{background:rgba(226,201,141,.10);border-color:rgba(226,201,141,.85);}
+  #introGo svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;
+    stroke-linecap:round;stroke-linejoin:round;}
+  #stage{transition:opacity .6s ease;}
+  #stage.off{opacity:0;pointer-events:none;}
 </style>
 </head>
 <body>
   <audio id="song" src="assets/song.mp3" preload="auto" loop playsinline webkit-playsinline></audio>
 
-  <div id="stage">
+  <div id="intro">
+    <div class="in">
+      <div class="lead">صنع لكِ محمد هذا الكتاب</div>
+      <div class="sub">صفحاته تتبع بعضها، فاقْلِبيها واحدةً بعد أخرى</div>
+      <button id="introGo" type="button"><span>اضغطي هنا</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6.6 12.4L12 17.8l5.4-5.4"/></svg></button>
+    </div>
+  </div>
+
+  <div id="stage" class="off">
     <div id="book">
-      <div class="sheet" id="sheet"><img id="curImg" src="assets/cover.jpg" alt=""><div class="edge"></div></div>
+      <div class="sheet" id="sheet"><img id="curImg" src="assets/cover2.jpg" alt=""><div class="edge"></div></div>
       <div id="fade"></div>
       <div id="last">
         <div id="typedWrap"><div id="typed"></div></div>
@@ -248,7 +274,7 @@
 
 <script>
 (function () {
-  var pages = ['assets/cover.jpg', 'assets/p2.jpg', 'assets/p3.jpg', 'assets/p4.jpg'];
+  var pages = ['assets/cover2.jpg', 'assets/p2.jpg', 'assets/p3.jpg', 'assets/p4.jpg'];
   var i = 0, busy = false, started = false;
 
   var book = document.getElementById('book');
@@ -261,6 +287,9 @@
   var cue = document.getElementById('cue');
   var soundBtn = document.getElementById('sound');
   var hint = document.getElementById('hint');
+  var introEl = document.getElementById('intro');
+  var introGo = document.getElementById('introGo');
+  var stageEl = document.getElementById('stage');
 
   pages.forEach(function (src) { var im = new Image(); im.src = src; });
   var paper = new Image(); paper.src = 'assets/paper3.jpg';
@@ -398,8 +427,18 @@
     });
   }
 
-  document.addEventListener('touchstart', function () { if (!started) begin(); }, { passive: true, once: true });
-  document.addEventListener('mousedown', function () { if (!started) begin(); }, { once: true });
+  var entered = false;
+  function enter() {
+    if (entered) return;
+    entered = true;
+    stageEl.classList.remove('off');
+    introEl.classList.add('gone');
+    setTimeout(function () { introEl.style.display = 'none'; }, 620);
+    begin();
+  }
+  introGo.addEventListener('click', function (e) { e.stopPropagation(); enter(); });
+  document.addEventListener('touchstart', function () { enter(); }, { passive: true, once: true });
+  document.addEventListener('mousedown', function () { enter(); }, { once: true });
 
   soundBtn.addEventListener('click', function (e) {
     e.stopPropagation();

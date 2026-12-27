@@ -456,7 +456,8 @@
   var NEW_SONG_SRC = 'assets/song2.mp3';
   var NEW_SONG_TITLE = 'لو قابلتك من زمان - وردة';
   var SONG_START_AT = 120;            /* start at 0:02:00 */
-  var GIFT_TEXT = 'إلى روان حبيبتي التي أحب، أهديكِ أغنية سبق وأن أهديتيها لي منذ فترة طويلة، تصف ما في قلبي من حب تعجز عن وصفه الكلمات، بكل ما في قلبي من حب وعشق، من قلبي إلى قلبك، الذي لم يعرف سوى على يديكِ الحنونة معنى الحب. رورتي، بنتي وحبيبتي وصاحبتي ونصّي التاني، حاجة من كل حاجة. بحبك';
+  var GIFT_TEXT = 'إلى روان حبيبتي التي أحب، أهديكِ أغنية سبق وأن أهديتيها لي منذ فترة طويلة، تصف ما في قلبي من حب تعجز عن وصفه الكلمات، بكل ما في قلبي من حب وعشق، من قلبي إلى قلبي اللي لم يعرف سوى على يديكِ الحنونة معنى الحب. رورتي، بنتي وحبيبتي وصاحبتي ونصّي التاني، حاجة من كل حاجة. بحبك. بعد ما الرسالة دي تخلص متطلعيش عشان هتشتغل ♥️';
+  var GIFT_CHARS = Array.from(GIFT_TEXT);
 
   var lastEl = document.getElementById('last');
   var giftBtn = document.getElementById('gift');
@@ -636,8 +637,8 @@
     setTimeout(function () { typedEl.classList.add('on'); }, 600);
     var n = 0;
     function step() {
-      if (n >= GIFT_TEXT.length) { caret.remove(); setTimeout(done, 800); return; }
-      var ch = GIFT_TEXT.charAt(n++);
+      if (n >= GIFT_CHARS.length) { caret.remove(); setTimeout(done, 800); return; }
+      var ch = GIFT_CHARS[n++];
       caret.insertAdjacentText('beforebegin', ch);
       var d = 56 + Math.random() * 30;
       if ('،.؟!:'.indexOf(ch) >= 0) d += 200;

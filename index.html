@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#17130e">
+<meta name="robots" content="noindex, nofollow">
+<title>إلى من أحبّها</title>
+<style>
+  :root { --bg:#17130e; --paper:#d9cdb2; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body {
+    height:100%; width:100%;
+    overflow:hidden; position:fixed; inset:0;
+    background:var(--bg);
+    overscroll-behavior:none;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none; user-select:none;
+  }
+  body { font-family:"Segoe UI", system-ui, -apple-system, "Noto Naskh Arabic", serif; color:#f6eed8; }
+
+  #stage {
+    position:fixed; inset:0;
+    display:grid; place-items:center;
+    perspective:1900px;
+    perspective-origin:50% 50%;
+    overflow:hidden;
+    background:
+      radial-gradient(120% 80% at 50% 40%, #2a2118 0%, #17130e 70%);
+  }
+  /* the soft glow behind the book, like light on a table */
+  #stage::before {
+    content:""; position:absolute; left:50%; top:50%;
+    width:min(120vw, 900px); height:min(120vw, 900px);
+    transform:translate(-50%,-50%);
+    background:radial-gradient(closest-side, rgba(214,190,140,.13), rgba(214,190,140,0) 70%);
+    pointer-events:none;
+  }
+
+  #book {
+    position:relative;
+    width:min(94vw, calc((100dvh - 26px) * 0.7048));
+    aspect-ratio:148 / 210;
+    transform-style:preserve-3d;
+  }
+
+  .under, .sheet, .face { position:absolute; inset:0; }
+  .under { overflow:hidden; border-radius:2px; background:#cfc2a4; box-shadow:0 24px 46px rgba(0,0,0,.6); }
+  .under img { width:100%; height:100%; object-fit:cover; display:block; }
+  .under .shade {
+    position:absolute; inset:0;
+    background:linear-gradient(to left, rgba(0,0,0,.0) 55%, rgba(0,0,0,.42) 100%);
+    opacity:0; transition:opacity .45s ease;
+  }
+
+  .sheet {
+    transform-origin:left center;
+    transform-style:preserve-3d;
+    transition:transform .95s cubic-bezier(.42,.03,.28,1);
+    will-change:transform;
+    cursor:pointer;
+  }
+  .sheet.turning { transform:rotateY(-178deg); }
+
+  .face {
+    overflow:hidden;
+    box-shadow:0 18px 38px rgba(0,0,0,.5);
+    border-radius:2px;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+  }
+  .face.front img { width:100%; height:100%; object-fit:cover; display:block; }
+  .face.front .crease {
+    position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(to left, rgba(0,0,0,0) 62%, rgba(0,0,0,.30) 100%);
+    opacity:0; transition:opacity .5s ease;
+  }
+  .sheet.turning .face.front .crease { opacity:1; transition:opacity .35s ease .1s; }
+  .face.back {
+    transform:rotateY(180deg);
+    background:#d9cdb2 url("assets/paper.jpg") center/cover no-repeat;
+  }
+  .face.back::after {
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(to right, rgba(0,0,0,.16), rgba(0,0,0,0) 45%);
+  }
+
+  /* start button */
+  #start {
+    position:absolute; left:50%; bottom:max(18px, env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    z-index:5;
+    padding:.7em 1.45em;
+    border:1px solid rgba(246,238,216,.5);
+    border-radius:999px;
+    background:rgba(24,18,11,.5);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+    color:#fbf3dc; font-family:inherit; font-size:15px; letter-spacing:.02em;
+    cursor:pointer;
+    animation:breathe 3.6s ease-in-out infinite;
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  #start.gone { opacity:0; transform:translateX(-50%) translateY(10px); pointer-events:none; }
+  @keyframes breathe {
+    0%,100% { box-shadow:0 0 0 0 rgba(246,238,216,0); }
+    50% { box-shadow:0 0 24px 2px rgba(246,238,216,.14); }
+  }
+
+  #hint {
+    position:absolute; left:0; right:0; bottom:max(20px, env(safe-area-inset-bottom));
+    text-align:center; font-size:13px; letter-spacing:.06em;
+    color:rgba(246,238,216,.6);
+    opacity:0; transition:opacity .6s ease;
+    pointer-events:none;
+  }
+  #hint.show { opacity:1; animation:hintfloat 2.6s ease-in-out infinite; }
+  @keyframes hintfloat {
+    0%,100% { transform:translateX(0); }
+    50% { transform:translateX(-7px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #start { animation:none; }
+    #hint.show { animation:none; }
+    .sheet { transition-duration:.5s; }
+  }
+</style>
+</head>
+<body>
+  <audio id="song" src="assets/song.mp3" preload="auto" loop playsinline></audio>
+
+  <div id="stage">
+    <div id="book">
+      <div class="under" id="under"><img id="underImg" src="assets/p2.jpg" alt=""><div class="shade" id="shade"></div></div>
+      <div class="sheet" id="sheet">
+        <div class="face front"><img id="curImg" src="assets/cover.jpg" alt=""><div class="crease"></div></div>
+        <div class="face back"></div>
+      </div>
+    </div>
+  </div>
+
+  <button id="start" type="button">اضغطي للبدء</button>
+  <div id="hint">اسحبي لليسار لتقلبي الصفحة</div>
+
+<script>
+(function () {
+  var pages = ['assets/cover.jpg', 'assets/p2.jpg', 'assets/p3.jpg', 'assets/p4.jpg'];
+  var i = 0, busy = false, started = false, lastTurn = 0;
+
+  var sheet = document.getElementById('sheet');
+  var curImg = document.getElementById('curImg');
+  var underImg = document.getElementById('underImg');
+  var shade = document.getElementById('shade');
+  var song = document.getElementById('song');
+  var startBtn = document.getElementById('start');
+  var hint = document.getElementById('hint');
+
+  // preload everything up front so a turn never shows an empty sheet
+  pages.forEach(function (src) { var im = new Image(); im.src = src; });
+
+  /* ---------- paper turn sound (synthesised, no clip needed) ---------- */
+  var actx = null;
+  function audioCtx() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+  function paperTurn() {
+    var ctx = audioCtx();
+    if (!ctx) return;
+    var now = ctx.currentTime;
+    var dur = 0.34;
+
+    // dry crinkle: filtered noise with a quick rise and a soft tail
+    var len = Math.floor(ctx.sampleRate * dur);
+    var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var n = 0; n < len; n++) {
+      var t = n / len;
+      // paper crinkles: noise with a little granular movement
+      var env = Math.pow(1 - t, 1.7) * (0.55 + 0.45 * Math.sin(t * 42));
+      d[n] = (Math.random() * 2 - 1) * env;
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    var hp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 900;
+
+    var bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 0.7;
+
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(0.16, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.05, now + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+    src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(ctx.destination);
+    src.start(now); src.stop(now + dur);
+
+    // a soft low body under the crinkle, the sheet leaving the stack
+    var o = ctx.createOscillator();
+    var og = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(190, now);
+    o.frequency.exponentialRampToValueAtTime(120, now + 0.22);
+    og.gain.setValueAtTime(0.0001, now);
+    og.gain.exponentialRampToValueAtTime(0.05, now + 0.02);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    o.connect(og); og.connect(ctx.destination);
+    o.start(now); o.stop(now + 0.28);
+  }
+
+  /* ---------- turning ---------- */
+  function paint() {
+    curImg.src = pages[i];
+    underImg.src = pages[Math.min(i + 1, pages.length - 1)];
+    shade.style.opacity = '0';
+  }
+
+  function next() {
+    if (busy || i >= pages.length - 1) return;
+    busy = true;
+    underImg.src = pages[i + 1];
+    shade.style.opacity = '1';
+    paperTurn();
+    sheet.classList.add('turning');
+    setTimeout(function () {
+      i++;
+      sheet.style.transition = 'none';
+      sheet.classList.remove('turning');
+      paint();
+      // force a reflow so the transition is restored cleanly
+      void sheet.offsetWidth;
+      sheet.style.transition = '';
+      busy = false;
+    }, 960);
+  }
+
+  function prev() {
+    if (busy || i <= 0) return;
+    busy = true;
+    i--;
+    sheet.style.transition = 'none';
+    sheet.classList.add('turning');
+    void sheet.offsetWidth;
+    sheet.style.transition = '';
+    curImg.src = pages[i];
+    underImg.src = pages[i + 1];
+    shade.style.opacity = '0';
+    paperTurn();
+    requestAnimationFrame(function () {
+      sheet.classList.remove('turning');
+      setTimeout(function () { busy = false; }, 950);
+    });
+  }
+
+  /* ---------- start ---------- */
+  function begin() {
+    if (started) return;
+    started = true;
+    try { song.volume = 0.85; } catch (e) {}
+    var p = song.play();
+    if (p && p.catch) p.catch(function () {});
+    audioCtx();
+    startBtn.classList.add('gone');
+    hint.classList.add('show');
+    setTimeout(function () { hint.classList.remove('show'); }, 6000);
+  }
+  startBtn.addEventListener('click', begin);
+
+  /* ---------- input: swipe + tap ---------- */
+  var x0 = 0, y0 = 0, t0 = 0, moved = false;
+
+  function onDown(x, y) { x0 = x; y0 = y; t0 = Date.now(); moved = false; }
+  function onMove(x, y) {
+    if (Math.abs(x - x0) > 12 || Math.abs(y - y0) > 12) moved = true;
+  }
+  function onUp(x, y) {
+    var dx = x - x0, dy = y - y0, dt = Date.now() - t0;
+    if (!started) { begin(); return; }
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) next(); else prev();   // swipe left = forward
+      return;
+    }
+    if (!moved && dt < 600) { next(); }  // tap = forward
+  }
+
+  document.addEventListener('touchstart', function (e) {
+    var t = e.changedTouches[0]; onDown(t.clientX, t.clientY);
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    var t = e.changedTouches[0]; onMove(t.clientX, t.clientY);
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0]; onUp(t.clientX, t.clientY);
+  }, { passive: true });
+
+  document.addEventListener('mousedown', function (e) { onDown(e.clientX, e.clientY); });
+  document.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY); });
+  document.addEventListener('mouseup', function (e) { onUp(e.clientX, e.clientY); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft' || e.key === ' ') { e.preventDefault(); started ? next() : begin(); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); prev(); }
+  });
+
+  paint();
+
+  // keep the song alive when the page is backgrounded and comes back
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && started && song.paused) {
+      var p = song.play(); if (p && p.catch) p.catch(function () {});
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -229,7 +229,7 @@
 </style>
 </head>
 <body>
-  <audio id="song" src="assets/song.mp3" preload="auto" loop playsinline webkit-playsinline></audio>
+  <audio id="song" src="assets/song.mp3" preload="auto" playsinline webkit-playsinline></audio>
 
   <div id="stage">
     <div id="book">
@@ -258,7 +258,7 @@
 
   <div id="bar">
     <svg class="note" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v11.2a3.2 3.2 0 1 1-2-3V8.6L11 10v8.2A3.2 3.2 0 1 1 9 18z"/></svg>
-    <div class="meta"><div class="t" id="barTitle">لو قابلتك من زمان - وردة</div><div class="p"><i id="barFill"></i></div></div>
+    <div class="meta"><div class="t" id="barTitle">انتظرتك عمري كله</div><div class="p"><i id="barFill"></i></div></div>
     <button id="barBtn" type="button" aria-label="تشغيل"><svg id="barIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></button>
   </div>
 
@@ -274,6 +274,16 @@
   var shade = document.getElementById('shade');
   var lift = document.getElementById('lift');
   var song = document.getElementById('song');
+  var MAIN_SONG_TITLE = 'انتظرتك عمري كله';
+  var MAIN_START_AT = 8;
+  song.loop = false;
+  song.addEventListener('loadedmetadata', function () {
+    try { if (song.currentTime < MAIN_START_AT) song.currentTime = MAIN_START_AT; } catch (e) {}
+  });
+  song.addEventListener('ended', function () {
+    try { song.currentTime = MAIN_START_AT; } catch (e) {}
+    playSong().then(markSound);
+  });
   var playBtn = document.getElementById('play');
   var playLabel = document.getElementById('playLabel');
   var soundBtn = document.getElementById('sound');
@@ -380,10 +390,11 @@
   }
 
   /* ---------- the song ---------- */
-  function songPlaying() { return !song.paused && !song.ended && song.currentTime > 0; }
+  var barAudio = song;
+  function songPlaying() { return !!barAudio && !barAudio.paused && !barAudio.ended; }
 
   function playSong() {
-    if (songPlaying()) return Promise.resolve(true);
+    if (!song.paused && !song.ended) return Promise.resolve(true);
     try { song.volume = 0.9; song.muted = false; } catch (e) {}
     var attempt = function () {
       var p;
@@ -414,6 +425,7 @@
     setTimeout(function () { hint.classList.remove('show'); }, 6000);
     return playSong().then(function (ok) {
       markSound();
+      if (ok) showBar(song, MAIN_SONG_TITLE);
       setTimeout(function () {
         if (!songPlaying()) {
           hint.textContent = 'اضغطي على أيقونة الصوت لفوق لتشغيل الأغنية';
@@ -432,8 +444,9 @@
 
   soundBtn.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (songPlaying()) { song.pause(); markSound(); }
-    else { playSong().then(markSound); }
+    if (!barAudio) return;
+    if (!barAudio.paused) { barAudio.pause(); markSound(); }
+    else { barAudio.play().then(markSound).catch(function () {}); }
   });
   song.addEventListener('play', markSound);
   song.addEventListener('pause', markSound);
@@ -656,34 +669,33 @@
   }
 
   /* ---------- the new song ---------- */
+  function showBar(audio, title) {
+    barAudio = audio;
+    barTitle.textContent = title;
+    var pct = (audio.duration && isFinite(audio.duration)) ? (audio.currentTime / audio.duration * 100) : 0;
+    barFill.style.width = pct + '%';
+    bar.classList.add('show');
+    setBarIcon(!audio.paused);
+    if (hint) hint.style.bottom = 'calc(max(12px, env(safe-area-inset-bottom)) + 62px)';
+  }
+
   function setBarIcon(playing) {
     barIcon.innerHTML = playing
       ? '<path d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/>'
       : '<path d="M8 5.5v13l11-6.5z"/>';
   }
 
-  function fadeOldSong() {
-    var start = 0.9;
-    try { start = song.volume; } catch (e) {}
-    var t0 = performance.now();
-    function fade() {
-      var k = Math.min(1, (performance.now() - t0) / 900);
-      try { song.volume = Math.max(0, start * (1 - k)); } catch (e) {}
-      if (k < 1) requestAnimationFrame(fade);
-      else { try { song.pause(); song.currentTime = 0; } catch (e) {} markSound(); }
-    }
-    fade();
-  }
-
   function startNewSong() {
-    barTitle.textContent = NEW_SONG_TITLE;
-    bar.classList.add('show');
+    /* the main song stops dead, then Warda takes over from 0:02:00 */
+    try { song.pause(); song.currentTime = 0; } catch (e) {}
+    markSound();
     song2.src = NEW_SONG_SRC;
     song2.load();
+    showBar(song2, NEW_SONG_TITLE);
     var p;
     try { p = song2.play(); } catch (e) { p = null; }
     var go = function (ok) {
-      if (ok) { seekStart(); fadeOldSong(); setBarIcon(true); }
+      if (ok) { seekStart(); setBarIcon(true); }
       else { setBarIcon(false); }
     };
     if (p && p.then) p.then(function () { go(true); }).catch(function () { go(false); });
@@ -692,14 +704,19 @@
 
   barBtn.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (song2.paused) { song2.play().then(function () { setBarIcon(true); }).catch(function () {}); }
-    else { song2.pause(); setBarIcon(false); }
+    if (!barAudio) return;
+    if (barAudio.paused) { barAudio.play().then(function () { setBarIcon(true); }).catch(function () {}); }
+    else { barAudio.pause(); setBarIcon(false); }
   });
-  song2.addEventListener('play', function () { setBarIcon(true); });
-  song2.addEventListener('pause', function () { setBarIcon(false); });
-  song2.addEventListener('timeupdate', function () {
-    if (song2.duration) barFill.style.width = (song2.currentTime / song2.duration * 100) + '%';
-  });
+  song2.addEventListener('play', function () { if (barAudio === song2) setBarIcon(true); });
+  song2.addEventListener('pause', function () { if (barAudio === song2) setBarIcon(false); });
+  function updateFill() {
+    if (this === barAudio && this.duration && isFinite(this.duration)) {
+      barFill.style.width = (this.currentTime / this.duration * 100) + '%';
+    }
+  }
+  song.addEventListener('timeupdate', updateFill);
+  song2.addEventListener('timeupdate', updateFill);
 
   /* ---------- press ---------- */
   function openGift() {
@@ -716,7 +733,9 @@
   paint();
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && started && song.paused) playSong().then(markSound);
+    if (document.hidden || !started) return;
+    if (barAudio === song && song.paused) playSong().then(markSound);
+    else if (barAudio === song2 && song2.paused) song2.play().catch(function () {});
   });
 })();
 </script>

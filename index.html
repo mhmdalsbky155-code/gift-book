@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>إلى من أحبّها</title>
 <style>
-  :root { --bg:#17130e; --paper:#ded3b7; --turn:1.05s; }
+  :root { --bg:#17130e; --paper:#ded3b7; }
   * { margin:0; padding:0; box-sizing:border-box; }
   html, body {
     height:100%; width:100%;
@@ -22,11 +22,10 @@
   #stage {
     position:fixed; inset:0;
     display:grid; place-items:center;
-    perspective:1000px;
+    perspective:1150px;
     perspective-origin:50% 50%;
     overflow:hidden;
-    background:
-      radial-gradient(120% 80% at 50% 40%, #2a2118 0%, #17130e 70%);
+    background:radial-gradient(120% 80% at 50% 40%, #2a2118 0%, #17130e 70%);
   }
   #stage::before {
     content:""; position:absolute; left:50%; top:50%;
@@ -43,93 +42,50 @@
     transform-style:preserve-3d;
   }
 
-  .under, .sheet, .face { position:absolute; inset:0; }
+  .under, .sheet, .curl, .face { position:absolute; inset:0; }
 
-  /* the page lying under the sheet */
   .under {
     overflow:hidden; border-radius:2px; background:#cfc2a4;
     box-shadow:0 24px 46px rgba(0,0,0,.6);
   }
   .under img { width:100%; height:100%; object-fit:cover; display:block; }
-  /* shadow the turned page leaves on the page below, deepest at the spine */
   .under .shade {
     position:absolute; inset:0;
-    background:
-      linear-gradient(to right, rgba(0,0,0,0) 18%, rgba(0,0,0,.34) 62%, rgba(0,0,0,.52) 100%);
-    opacity:0; transition:opacity .5s ease;
+    background:linear-gradient(to right, rgba(0,0,0,0) 16%, rgba(0,0,0,.34) 62%, rgba(0,0,0,.54) 100%);
+    opacity:0; transition:opacity .45s ease;
   }
   .under .lift {
     position:absolute; inset:0;
     background:linear-gradient(to left, rgba(255,246,220,.10), rgba(255,246,220,0) 42%);
-    opacity:0; transition:opacity .5s ease;
+    opacity:0; transition:opacity .45s ease;
   }
 
-  /* the sheet that turns: hinged at the spine, on the right */
+  /* the page at rest */
+  .sheet {
+    overflow:hidden; border-radius:2px; background:#cfc2a4;
+    box-shadow:0 18px 38px rgba(0,0,0,.45), -1px 0 0 rgba(255,250,235,.30);
+  }
+  .sheet img { width:100%; height:100%; object-fit:cover; display:block; }
+
+  /* the quiet paper turn: the sheet lifts a little at the spine, a shadow
+     passes under it, and the next page settles in */
   .sheet {
     transform-origin:right center;
-    transform-style:preserve-3d;
-    transition:transform var(--turn) cubic-bezier(.36,.02,.22,1);
+    transition:transform .30s cubic-bezier(.42,0,.45,1), box-shadow .30s ease;
     will-change:transform;
-    cursor:pointer;
   }
-  .sheet.turning { transform:rotateY(172deg); }
-
-  .face {
-    overflow:hidden;
-    border-radius:2px;
-    backface-visibility:hidden;
-    -webkit-backface-visibility:hidden;
+  .sheet.lift {
+    transform:rotateY(-7deg) translateX(-1.4%);
+    box-shadow:-20px 12px 34px rgba(0,0,0,.42), -2px 0 0 rgba(255,250,235,.45);
   }
-  .face.front {
-    box-shadow:
-      0 18px 38px rgba(0,0,0,.45),
-      -1px 0 0 rgba(255,250,235,.35);
-  }
-  .face.front img { width:100%; height:100%; object-fit:cover; display:block; }
-
-  /* light catching the fold, and the shadow the fold throws across the page */
-  .face.front .crease {
-    position:absolute; inset:0; pointer-events:none;
-    background:
-      linear-gradient(to left, rgba(255,247,224,.22) 0%, rgba(255,247,224,0) 4%),
-      linear-gradient(to left, rgba(0,0,0,.34) 0%, rgba(0,0,0,0) 26%);
-    opacity:0;
-  }
-  .face.front .sheen {
+  .sheet .edge {
     position:absolute; inset:0; pointer-events:none; opacity:0;
-    background:linear-gradient(100deg, rgba(255,255,255,0) 30%, rgba(255,252,238,.30) 46%, rgba(255,255,255,0) 62%);
-    background-size:260% 100%; background-position:120% 0;
+    background:linear-gradient(to left, rgba(0,0,0,.22) 0%, rgba(0,0,0,0) 18%);
+    transition:opacity .3s ease;
   }
-  .sheet.turning .face.front .crease { animation:creaseIn var(--turn) ease-in-out forwards; }
-  .sheet.turning .face.front .sheen { animation:sheen var(--turn) ease-in-out forwards; }
-  @keyframes sheen {
-    0% { opacity:0; background-position:120% 0; }
-    20% { opacity:.9; }
-    85% { opacity:.55; }
-    100% { opacity:0; background-position:-40% 0; }
-  }
-  @keyframes creaseIn {
-    0% { opacity:0; }
-    18% { opacity:1; }
-    72% { opacity:.9; }
-    100% { opacity:0; }
-  }
+  .sheet.lift .edge { opacity:1; }
 
-  /* the back of the sheet: bare paper */
-  .face.back {
-    transform:rotateY(180deg);
-    background:#ded3b7 url("assets/paper3.jpg") center/100% 100% no-repeat;
-  }
-  .face.back .grain {
-    position:absolute; inset:0;
-    box-shadow:inset 2px 0 2px rgba(255,252,240,.30), inset -2px 0 2px rgba(255,252,240,.22), inset 0 0 46px rgba(92,74,44,.20);
-    background:
-      linear-gradient(to right, rgba(255,252,240,.16), rgba(255,252,240,0) 5%),
-      linear-gradient(to left, rgba(0,0,0,.26), rgba(0,0,0,0) 16%),
-      radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(90,72,42,.16) 100%);
-  }
-
-  /* play control on the cover */
+  /* play control, only ever on the closed cover */
   #play {
     position:absolute; left:50%; top:71%;
     transform:translate(-50%,-50%);
@@ -140,7 +96,7 @@
     -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px);
     color:#fff7e2; cursor:pointer; z-index:6;
     box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.22);
-    transition:opacity .5s ease, transform .5s ease;
+    transition:opacity .45s ease, transform .45s ease;
   }
   #play::after {
     content:""; position:absolute; inset:-9px; border-radius:50%;
@@ -153,19 +109,18 @@
     100% { transform:scale(1.18); opacity:0; }
   }
   #play svg { width:30px; height:30px; margin-left:4px; fill:#fff7e2; }
-  #play.gone { opacity:0; transform:translate(-50%,-50%) scale(.86); pointer-events:none; }
+  #play.hide { opacity:0; transform:translate(-50%,-50%) scale(.86); pointer-events:none; }
 
   #playLabel {
     position:absolute; left:0; right:0; top:calc(71% + 54px);
     text-align:center; z-index:6;
     font-size:15px; letter-spacing:.04em;
     color:#fff6de; text-shadow:0 2px 10px rgba(0,0,0,.6);
-    transition:opacity .5s ease;
+    transition:opacity .45s ease;
     pointer-events:none;
   }
-  #playLabel.gone { opacity:0; }
+  #playLabel.hide { opacity:0; }
 
-  /* small sound switch, once the song is running */
   #sound {
     position:absolute; top:max(10px, env(safe-area-inset-top)); left:10px;
     z-index:7;
@@ -199,7 +154,6 @@
   @media (prefers-reduced-motion: reduce) {
     #play::after { animation:none; }
     #hint.show { animation:none; }
-    :root { --turn:.6s; }
   }
 </style>
 </head>
@@ -209,10 +163,7 @@
   <div id="stage">
     <div id="book">
       <div class="under" id="under"><img id="underImg" src="assets/p2.jpg" alt=""><div class="lift" id="lift"></div><div class="shade" id="shade"></div></div>
-      <div class="sheet" id="sheet">
-        <div class="face front"><img id="curImg" src="assets/cover.jpg" alt=""><div class="sheen"></div><div class="crease"></div></div>
-        <div class="face back"><div class="grain"></div></div>
-      </div>
+      <div class="sheet" id="sheet"><img id="curImg" src="assets/cover.jpg" alt=""><div class="edge"></div></div>
     </div>
   </div>
 
@@ -231,8 +182,9 @@
 <script>
 (function () {
   var pages = ['assets/cover.jpg', 'assets/p2.jpg', 'assets/p3.jpg', 'assets/p4.jpg'];
-  var i = 0, busy = false, started = false, turning = false;
+  var i = 0, busy = false, started = false;
 
+  var book = document.getElementById('book');
   var sheet = document.getElementById('sheet');
   var curImg = document.getElementById('curImg');
   var underImg = document.getElementById('underImg');
@@ -245,6 +197,7 @@
   var hint = document.getElementById('hint');
 
   pages.forEach(function (src) { var im = new Image(); im.src = src; });
+  var paper = new Image(); paper.src = 'assets/paper3.jpg';
 
   /* ---------- paper sound ---------- */
   var actx = null;
@@ -260,44 +213,33 @@
   function paperTurn() {
     var ctx = audioCtx();
     if (!ctx) return;
-    var now = ctx.currentTime;
-    var dur = 0.46;
-
+    var now = ctx.currentTime, dur = 0.5;
     var len = Math.floor(ctx.sampleRate * dur);
     var buf = ctx.createBuffer(1, len, ctx.sampleRate);
     var d = buf.getChannelData(0);
     for (var n = 0; n < len; n++) {
       var t = n / len;
-      var env = Math.pow(1 - t, 1.5) * (0.5 + 0.5 * Math.sin(t * 34 + 1.2));
+      var env = Math.pow(1 - t, 1.45) * (0.5 + 0.5 * Math.sin(t * 30 + 1.1));
       d[n] = (Math.random() * 2 - 1) * env;
     }
-    var src = ctx.createBufferSource();
-    src.buffer = buf;
-
-    var hp = ctx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 780;
-
-    var bp = ctx.createBiquadFilter();
-    bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.6;
-
+    var src = ctx.createBufferSource(); src.buffer = buf;
+    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 760;
+    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2350; bp.Q.value = 0.6;
     var g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.exponentialRampToValueAtTime(0.15, now + 0.05);
-    g.gain.exponentialRampToValueAtTime(0.06, now + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.15, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.055, now + 0.22);
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-
     src.connect(hp); hp.connect(bp); bp.connect(g); g.connect(ctx.destination);
     src.start(now); src.stop(now + dur);
-
-    var o = ctx.createOscillator();
-    var og = ctx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(180, now);
-    o.frequency.exponentialRampToValueAtTime(112, now + 0.3);
+    var o = ctx.createOscillator(), og = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(178, now);
+    o.frequency.exponentialRampToValueAtTime(110, now + 0.32);
     og.gain.setValueAtTime(0.0001, now);
     og.gain.exponentialRampToValueAtTime(0.045, now + 0.03);
-    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
     o.connect(og); og.connect(ctx.destination);
-    o.start(now); o.stop(now + 0.36);
+    o.start(now); o.stop(now + 0.38);
   }
 
   /* ---------- pages ---------- */
@@ -306,44 +248,51 @@
     underImg.src = pages[Math.min(i + 1, pages.length - 1)];
     shade.style.opacity = '0';
     lift.style.opacity = '0';
+    syncControls();
+  }
+
+  function syncControls() {
+    var showPlay = !started && i === 0 && !busy;
+    playBtn.classList.toggle('hide', !showPlay);
+    playLabel.classList.toggle('hide', !showPlay);
   }
 
   function next() {
     if (busy || i >= pages.length - 1) return;
-    busy = true;
+    busy = true; syncControls();
     underImg.src = pages[i + 1];
-    shade.style.opacity = '1';
+    shade.style.opacity = '0.85';
     lift.style.opacity = '1';
     paperTurn();
-    sheet.classList.add('turning');
+    sheet.classList.add('lift');
     setTimeout(function () {
       i++;
-      sheet.style.transition = 'none';
-      sheet.classList.remove('turning');
-      paint();
-      void sheet.offsetWidth;
-      sheet.style.transition = '';
-      busy = false;
-    }, 1080);
+      curImg.src = pages[i];
+      underImg.src = pages[Math.min(i + 1, pages.length - 1)];
+      sheet.classList.remove('lift');
+      shade.style.opacity = '0';
+      lift.style.opacity = '0';
+      setTimeout(function () { busy = false; syncControls(); }, 320);
+    }, 300);
   }
 
   function prev() {
     if (busy || i <= 0) return;
-    busy = true;
+    busy = true; syncControls();
     i--;
-    sheet.style.transition = 'none';
-    sheet.classList.add('turning');
-    void sheet.offsetWidth;
-    sheet.style.transition = '';
     curImg.src = pages[i];
-    underImg.src = pages[i + 1];
-    shade.style.opacity = '0';
-    lift.style.opacity = '0';
+    underImg.src = pages[i];
+    shade.style.opacity = '0.85';
+    lift.style.opacity = '1';
     paperTurn();
-    requestAnimationFrame(function () {
-      sheet.classList.remove('turning');
-      setTimeout(function () { busy = false; }, 1060);
-    });
+    sheet.classList.add('lift');
+    setTimeout(function () {
+      sheet.classList.remove('lift');
+      underImg.src = pages[Math.min(i + 1, pages.length - 1)];
+      shade.style.opacity = '0';
+      lift.style.opacity = '0';
+      setTimeout(function () { busy = false; syncControls(); }, 320);
+    }, 300);
   }
 
   /* ---------- the song ---------- */
@@ -362,28 +311,20 @@
       if (ok) return true;
       return new Promise(function (resolve) {
         var done = false;
-        var retry = function () {
-          if (done) return;
-          done = true;
-          attempt().then(function (o) { resolve(o); });
-        };
+        var retry = function () { if (done) return; done = true; attempt().then(resolve); };
         song.addEventListener('canplay', retry, { once: true });
         setTimeout(retry, 900);
       });
     });
   }
 
-  function markSound() {
-    if (songPlaying()) soundBtn.classList.add('playing');
-    else soundBtn.classList.remove('playing');
-  }
+  function markSound() { soundBtn.classList.toggle('playing', songPlaying()); }
 
   function begin() {
     if (started) return Promise.resolve();
     started = true;
     audioCtx();
-    playBtn.classList.add('gone');
-    playLabel.classList.add('gone');
+    syncControls();
     soundBtn.classList.add('show');
     hint.classList.add('show');
     setTimeout(function () { hint.classList.remove('show'); }, 6000);
@@ -401,9 +342,10 @@
   }
 
   playBtn.addEventListener('click', function (e) { e.stopPropagation(); begin(); });
-  playBtn.addEventListener('touchstart', function (e) { begin(); }, { passive: true });
+  playBtn.addEventListener('touchstart', function () { begin(); }, { passive: true });
   document.addEventListener('touchstart', function () { if (!started) begin(); }, { passive: true, once: true });
   document.addEventListener('mousedown', function () { if (!started) begin(); }, { once: true });
+
   soundBtn.addEventListener('click', function (e) {
     e.stopPropagation();
     if (songPlaying()) { song.pause(); markSound(); }
@@ -411,7 +353,6 @@
   });
   song.addEventListener('play', markSound);
   song.addEventListener('pause', markSound);
-  song.addEventListener('timeupdate', function () { if (!soundBtn.classList.contains('playing') && songPlaying()) markSound(); });
 
   /* ---------- input ---------- */
   var x0 = 0, y0 = 0, t0 = 0, moved = false, onControl = false;
@@ -420,9 +361,7 @@
     x0 = x; y0 = y; t0 = Date.now(); moved = false;
     onControl = !!(target && target.closest && target.closest('button'));
   }
-  function onMove(x, y) {
-    if (Math.abs(x - x0) > 12 || Math.abs(y - y0) > 12) moved = true;
-  }
+  function onMove(x, y) { if (Math.abs(x - x0) > 12 || Math.abs(y - y0) > 12) moved = true; }
   function onUp(x, y) {
     if (onControl) return;
     var dx = x - x0, dy = y - y0, dt = Date.now() - t0;
@@ -432,7 +371,7 @@
       if (swipe && dx < 0) next(); else if (!moved && dt < 700) next();
       return;
     }
-    if (swipe) { if (dx < 0) next(); else prev(); return; }   // right-to-left = forward
+    if (swipe) { if (dx < 0) next(); else prev(); return; }
     if (!moved && dt < 700) next();
   }
 
